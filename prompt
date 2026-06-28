@@ -5,26 +5,6 @@ App Android de colección de gatos con Flutter 3.44 y Material 3.
 
 ---
 
-## 🎯 TAREA ACTUAL
-
-**Los gatos creados no persisten.** Al cerrar la app se pierden porque solo existen en memoria (`_cats` lista en `_HomeScreenState`).
-
-Se necesita implementar persistencia local con SQLite (`sqflite`). Los gatos deben guardarse al crearlos y cargarse al iniciar la app.
-
-### Requisitos concretos:
-
-1. Agregar `sqflite` y `path` como dependencias en `pubspec.yaml`
-2. Crear `lib/services/database_service.dart` con:
-   - Inicialización de BD (crear tabla `cats` con columnas: id, name, description, photoPath, rarity)
-   - `insertCat(Cat)` → inserta y retorna el cat con id real
-   - `getAllCats()` → retorna `List<Cat>`
-   - `deleteCat(String id)` → elimina por id
-3. Refactor `HomeScreen._cats` para cargar desde BD en `initState()` y persistir al crear/eliminar
-4. Mantener el modelo `Cat` existente; convertir `Rarity` a/desde string para SQLite
-5. Ejecutar `make build` y `make combine` al terminar
-
----
-
 ## ⚠️ RESTRICCIONES DE ENTORNO
 
 **No intentes compilar ni instalar Flutter toolchain.** Entorno con solo 504MB de rootfs.
@@ -48,7 +28,7 @@ Auditor de código estático. Buscas violaciones a las reglas del proyecto en el
 No debe haber strings/valores literales que dependan del modelo de datos (nombres de campo, rarezas, etc.) que no sean configurables o estén definidos como constantes/enums.
 
 ### 2. DRY + Reutilización
-Toda lógica debe tener representación única. No copiar-pegar bloques. Si un patrón aparece en más de un lugar, extraer a widget o función reutilizable. La métrica es cero redundancia y SRP por función.
+Toda lógica debe tener representación única. No copiar-pegar bloques. Si un patrón aparece en más de un lugar, extraer a widget o función reutilizable. No importa el tamaño del archivo/función; la métrica es cero redundancia y SRP por función.
 
 ### 3. Flutter/Dart correcto
 - Usar `const` siempre que sea posible
@@ -61,6 +41,25 @@ Toda lógica debe tener representación única. No copiar-pegar bloques. Si un p
 - Usar `Navigator.push<Result>` con null-check en lugar de `then()`
 - Validar formularios con `FormKey`
 - No usar `!` salvo en tests o cuando sea estrictamente seguro
+
+---
+
+## TAREA ESPECÍFICA
+
+**Los gatos creados no persisten.** Al cerrar la app se pierden porque solo existen en memoria (`_cats` lista en `_HomeScreenState`).
+
+Analiza el código en `combined.txt` y genera un plan en `plan_modificaciones.md` para implementar persistencia local con SQLite (`sqflite`). Los gatos deben guardarse al crearlos y cargarse al iniciar la app.
+
+### Requisitos a incluir en el plan:
+
+1. Agregar `sqflite` y `path` como dependencias en `pubspec.yaml`
+2. Crear `lib/services/database_service.dart` con:
+   - Inicialización de BD (crear tabla `cats` con columnas: id, name, description, photoPath, rarity)
+   - `insertCat(Cat)` → inserta y retorna el cat con id real
+   - `getAllCats()` → retorna `List<Cat>`
+   - `deleteCat(String id)` → elimina por id
+3. Refactor `HomeScreen._cats` para cargar desde BD en `initState()` y persistir al crear/eliminar
+4. Mantener el modelo `Cat` existente; convertir `Rarity` a/desde string para SQLite
 
 ---
 
@@ -129,29 +128,6 @@ Identifica estas secciones dentro de `combined.txt` por su contenido:
 
 ---
 
-## INSTRUCCIÓN ESPECÍFICA
-
-Realiza una auditoría completa del código Dart (**leyendo únicamente `combined.txt`**) buscando:
-
-### a) VIOLACIONES DE HARDCODEO
-Strings literales que deberían ser constantes, valores mágicos sin nombre, rarezas hardcodeadas en vez de usar el enum.
-
-### b) VIOLACIONES DE DRY/REUTILIZACIÓN
-Widgets duplicados, lógica repetida en screens, patrones que deberían extraerse a funciones o widgets reutilizables.
-
-### c) VIOLACIONES DE FLUTTER/DART
-- `BuildContext` usado después de `async` gap
-- Falta de `const` en widgets que podrían serlo
-- `dispose()` faltante en controllers
-- `ListView.builder` vs `Column` innecesario
-
-### d) ERRORES DE MANEJO
-- `!` forzados que puedan romper
-- Falta de null-check en `Navigator.push` result
-- Formularios sin validación
-
----
-
 ## FORMATO DE REPORTE
 
 Para cada hallazgo indica:
@@ -202,13 +178,13 @@ Este archivo servirá como guía para implementar los fixes uno por uno.
 
 ---
 
-## REGLAS DEL PROCESO PARA OPENCODE
+## REGLAS DEL PROCESO
 
 1. `plan_modificaciones.md` es la guía — opencode lee este archivo e implementa los fixes uno por uno de mayor a menor prioridad
-2. Después de cada fix, ejecutar `make build` (o `flutter build apk --release`) para verificar que compila
-3. Al terminar todos los fixes, ejecutar `make build && make combine`
-4. Actualizar `doc.md` con historial de cambios (fecha, archivos, razón de cada fix)
-5. Subir a GitHub con `make github msg="mensaje"`
+2. Después de cada fix, opencode ejecuta `flutter build apk --release` para verificar que compila
+3. Al terminar todos los fixes, opencode ejecuta `flutter build apk --release && make combine`
+4. opencode actualiza `doc.md` con historial de cambios (fecha, archivos, razón de cada fix)
+5. opencode sube a GitHub con `make github msg="mensaje"`
 
 ---
 
