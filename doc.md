@@ -42,11 +42,12 @@ cat_collection_flutter/
 - Al tocar un gato → detalle con info completa + botón eliminar.
 - Cat model con campos: id, name, description, photoPath, rarity.
 - Raridades: Common, Uncommon, Rare, Epic, Legendary.
+- **Persistencia SQLite**: los gatos se guardan al crearlos y se cargan al iniciar.
 
 ## Próximamente
 
-- SQLite local con sqflite
 - Cámara para fotos
+- Editar gatos
 - Categorías y tags
 - Editar gatos
 
@@ -76,6 +77,17 @@ make combine    # concatena todo el código en combined.txt
 ```
 
 ## Cambios Realizados
+
+### 2026-06-28 — Persistencia SQLite + fixes de null safety + tests
+
+| Archivo | Cambio | Razón |
+|---------|--------|-------|
+| `pubspec.yaml` | +sqflite, +path, +sqflite_common_ffi (dev) | Persistencia local de gatos |
+| `lib/services/database_service.dart` | **Creado**: servicio SQLite con CRUD | Guardar/cargar/eliminar gatos |
+| `lib/screens/home_screen.dart` | Carga desde BD en initState, persiste al crear/eliminar | Los gatos ahora persisten |
+| `lib/screens/add_cat_screen.dart` | Fix null assertions (currentState!, _rarity!) | Seguridad de null safety |
+| `test/widget_test.dart` | Tests actualizados con sqflite_common_ffi | Tests pasan con BD real |
+| `plan_modificaciones.md` | **Creado**: plan de auditoría | Guía para implementar fixes |
 
 ### 2026-06-28 — Add Cat form + Cat detail screen (16:43hs)
 

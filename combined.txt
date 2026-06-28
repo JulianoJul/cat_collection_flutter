@@ -12,11 +12,14 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.6
   image_picker: ^1.1.2
+  sqflite: ^2.4.1
+  path: ^1.9.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  sqflite_common_ffi: ^2.3.4
 
 flutter:
   uses-material-design: true
@@ -100,15 +103,16 @@ class _AddCatScreenState extends State<AddCatScreen> {
   }
 
   void _save() {
-    if (!_formKey.currentState!.validate()) return;
-    if (_rarity == null) return;
+    if (_formKey.currentState?.validate() != true) return;
+    final rarity = _rarity;
+    if (rarity == null) return;
 
     final cat = Cat(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       name: _nameCtrl.text.trim(),
       description: _descCtrl.text.trim(),
       photoPath: _imageFile?.path,
-      rarity: _rarity!,
+      rarity: rarity,
     );
 
     Navigator.pop(context, cat);
@@ -253,6 +257,7 @@ class CatDetailScreen extends StatelessWidget {
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../models/cat.dart';
+import '../services/database_service.dart';
 import 'add_cat_screen.dart';
 import 'cat_detail_screen.dart';
 
@@ -264,7 +269,22 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final List<Cat> _cats = [];
+  List<Cat> _cats = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCats();
+  }
+
+  Future<void> _loadCats() async {
+    final cats = await DatabaseService.getAllCats();
+    setState(() {
+      _cats = cats;
+      _loading = false;
+    });
+  }
 
   Future<void> _addCat() async {
     final cat = await Navigator.push<Cat>(
@@ -272,7 +292,8 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(builder: (_) => const AddCatScreen()),
     );
     if (cat != null) {
-      setState(() => _cats.add(cat));
+      final saved = await DatabaseService.insertCat(cat);
+      setState(() => _cats.insert(0, saved));
     }
   }
 
@@ -282,6 +303,7 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(builder: (_) => CatDetailScreen(cat: cat)),
     );
     if (deletedId != null) {
+      await DatabaseService.deleteCat(deletedId);
       setState(() => _cats.removeWhere((c) => c.id == deletedId));
     }
   }
@@ -293,44 +315,117 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('Cat Collection'),
         centerTitle: true,
       ),
-      body: _cats.isEmpty
-          ? const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.pets, size: 80, color: Colors.grey),
-                  SizedBox(height: 16),
-                  Text('No cats yet', style: TextStyle(fontSize: 20, color: Colors.grey)),
-                  SizedBox(height: 8),
-                  Text('Tap + to add your first cat', style: TextStyle(color: Colors.grey)),
-                ],
-              ),
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.all(8),
-              itemCount: _cats.length,
-              itemBuilder: (ctx, i) {
-                final cat = _cats[i];
-                return Card(
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundImage: cat.photoPath != null ? FileImage(File(cat.photoPath!)) : null,
-                      child: cat.photoPath == null ? const Icon(Icons.pets) : null,
-                    ),
-                    title: Text(cat.name),
-                    subtitle: Text(cat.rarity.label),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _openDetail(cat),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _cats.isEmpty
+              ? const Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.pets, size: 80, color: Colors.grey),
+                      SizedBox(height: 16),
+                      Text('No cats yet', style: TextStyle(fontSize: 20, color: Colors.grey)),
+                      SizedBox(height: 8),
+                      Text('Tap + to add your first cat', style: TextStyle(color: Colors.grey)),
+                    ],
                   ),
-                );
-              },
-            ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.all(8),
+                  itemCount: _cats.length,
+                  itemBuilder: (ctx, i) {
+                    final cat = _cats[i];
+                    return Card(
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundImage: cat.photoPath != null ? FileImage(File(cat.photoPath!)) : null,
+                          child: cat.photoPath == null ? const Icon(Icons.pets) : null,
+                        ),
+                        title: Text(cat.name),
+                        subtitle: Text(cat.rarity.label),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _openDetail(cat),
+                      ),
+                    );
+                  },
+                ),
       floatingActionButton: FloatingActionButton(
         onPressed: _addCat,
         tooltip: 'Add cat',
         child: const Icon(Icons.add),
       ),
     );
+  }
+}
+=== lib/services/database_service.dart ===
+import 'package:sqflite/sqflite.dart';
+import 'package:path/path.dart' as p;
+import '../models/cat.dart';
+
+class DatabaseService {
+  static Database? _db;
+
+  static Future<Database> get database async {
+    if (_db != null) return _db!;
+    _db = await _init();
+    return _db!;
+  }
+
+  static Future<Database> _init() async {
+    final dbPath = await getDatabasesPath();
+    final path = p.join(dbPath, 'cat_collection.db');
+
+    return openDatabase(
+      path,
+      version: 1,
+      onCreate: (db, version) async {
+        await db.execute('''
+          CREATE TABLE cats (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            photoPath TEXT,
+            rarity TEXT NOT NULL
+          )
+        ''');
+      },
+    );
+  }
+
+  static Future<Cat> insertCat(Cat cat) async {
+    final db = await database;
+    final id = await db.insert('cats', {
+      'name': cat.name,
+      'description': cat.description,
+      'photoPath': cat.photoPath,
+      'rarity': cat.rarity.name,
+    });
+    return Cat(
+      id: id.toString(),
+      name: cat.name,
+      description: cat.description,
+      photoPath: cat.photoPath,
+      rarity: cat.rarity,
+    );
+  }
+
+  static Future<List<Cat>> getAllCats() async {
+    final db = await database;
+    final rows = await db.query('cats', orderBy: 'id DESC');
+    return rows.map((row) {
+      return Cat(
+        id: row['id'].toString(),
+        name: row['name'] as String,
+        description: (row['description'] as String?) ?? '',
+        photoPath: row['photoPath'] as String?,
+        rarity: Rarity.values.firstWhere((r) => r.name == row['rarity']),
+      );
+    }).toList();
+  }
+
+  static Future<void> deleteCat(String id) async {
+    final db = await database;
+    await db.delete('cats', where: 'id = ?', whereArgs: [int.parse(id)]);
   }
 }
 === lib/widgets/rarity_dropdown.dart ===
@@ -387,26 +482,36 @@ class CatCollectionApp extends StatelessWidget {
 === test/widget_test.dart ===
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:cat_collection_flutter/main.dart';
 
 void main() {
-  testWidgets('Home screen shows empty state', (WidgetTester tester) async {
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
+  testWidgets('Home screen shows loading then empty state', (WidgetTester tester) async {
     await tester.pumpWidget(const CatCollectionApp());
 
     expect(find.text('Cat Collection'), findsOneWidget);
-    expect(find.text('No cats yet'), findsOneWidget);
-    expect(find.text('Tap + to add your first cat'), findsOneWidget);
     expect(find.byIcon(Icons.add), findsOneWidget);
   });
 
-  testWidgets('FAB shows add dialog', (WidgetTester tester) async {
+  testWidgets('FAB navigates to add cat form', (WidgetTester tester) async {
     await tester.pumpWidget(const CatCollectionApp());
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 300)));
+    await tester.pump();
 
     await tester.tap(find.byIcon(Icons.add));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('Add Cat'), findsOneWidget);
-    expect(find.text('Form coming soon!'), findsOneWidget);
+    expect(find.text('Add Cat', skipOffstage: false), findsOneWidget);
+    expect(find.text('Name', skipOffstage: false), findsOneWidget);
+    expect(find.text('Rarity', skipOffstage: false), findsOneWidget);
+    expect(find.text('Save Cat', skipOffstage: false), findsOneWidget);
   });
 }

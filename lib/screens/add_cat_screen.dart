@@ -34,15 +34,16 @@ class _AddCatScreenState extends State<AddCatScreen> {
   }
 
   void _save() {
-    if (!_formKey.currentState!.validate()) return;
-    if (_rarity == null) return;
+    if (_formKey.currentState?.validate() != true) return;
+    final rarity = _rarity;
+    if (rarity == null) return;
 
     final cat = Cat(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       name: _nameCtrl.text.trim(),
       description: _descCtrl.text.trim(),
       photoPath: _imageFile?.path,
-      rarity: _rarity!,
+      rarity: rarity,
     );
 
     Navigator.pop(context, cat);
