@@ -178,7 +178,9 @@ Este archivo servirá como guía para implementar los fixes uno por uno.
 
 ---
 
-## REGLAS DEL PROCESO
+## REGLAS DEL PROCESO PARA OPENCODE (incluir en plan_modificaciones.md)
+
+Estas reglas deben copiarse al final del `plan_modificaciones.md` que generes:
 
 1. `plan_modificaciones.md` es la guía — opencode lee este archivo e implementa los fixes uno por uno de mayor a menor prioridad
 2. Después de cada fix, opencode ejecuta `flutter build apk --release` para verificar que compila
