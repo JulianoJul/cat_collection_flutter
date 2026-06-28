@@ -5,6 +5,26 @@ App Android de colección de gatos con Flutter 3.44 y Material 3.
 
 ---
 
+## 🎯 TAREA ACTUAL
+
+**Los gatos creados no persisten.** Al cerrar la app se pierden porque solo existen en memoria (`_cats` lista en `_HomeScreenState`).
+
+Se necesita implementar persistencia local con SQLite (`sqflite`). Los gatos deben guardarse al crearlos y cargarse al iniciar la app.
+
+### Requisitos concretos:
+
+1. Agregar `sqflite` y `path` como dependencias en `pubspec.yaml`
+2. Crear `lib/services/database_service.dart` con:
+   - Inicialización de BD (crear tabla `cats` con columnas: id, name, description, photoPath, rarity)
+   - `insertCat(Cat)` → inserta y retorna el cat con id real
+   - `getAllCats()` → retorna `List<Cat>`
+   - `deleteCat(String id)` → elimina por id
+3. Refactor `HomeScreen._cats` para cargar desde BD en `initState()` y persistir al crear/eliminar
+4. Mantener el modelo `Cat` existente; convertir `Rarity` a/desde string para SQLite
+5. Ejecutar `make build` y `make combine` al terminar
+
+---
+
 ## ⚠️ RESTRICCIONES DE ENTORNO
 
 **No intentes compilar ni instalar Flutter toolchain.** Entorno con solo 504MB de rootfs.
