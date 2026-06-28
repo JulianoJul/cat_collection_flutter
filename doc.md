@@ -1,0 +1,89 @@
+# Cat Collection — Documentación
+
+## Arquitectura
+
+App Flutter para Android. **Material 3** con tema anaranjado.
+Flutter 3.44.4 • Dart 3.12.2
+
+```
+cat_collection_flutter/
+├── pubspec.yaml
+├── lib/
+│   ├── main.dart              # Entry point, theme
+│   ├── models/
+│   │   └── cat.dart           # Modelo Cat
+│   ├── screens/
+│   │   └── home_screen.dart   # Pantalla principal + FAB
+│   └── widgets/               # Widgets reutilizables (futuro)
+├── android/                   # Platform Android
+├── ios/                       # Platform iOS
+├── test/
+│   └── widget_test.dart
+└── ...
+```
+
+## Reglas del Proceso
+
+1. **doc.md primero**: antes de cualquier implementación o cambio, actualizar esta documentación.
+2. **Makefile siempre**: después de cambios, ejecutar `make build` y `make combine`.
+3. **Sin hardcodeo**: cero assumptions. Toda heurística debe ser configurable.
+4. **Historial de cambios**: cada cambio agregarse a la cronología con fecha, archivo y razón.
+5. **DRY + Reutilización**: toda lógica con representación única. No repetir código.
+
+## Estado Actual
+
+- Pantalla principal con lista de gatos y FAB (+) para añadir.
+- Empty state con icono y texto cuando no hay gatos.
+- Formulario de captura: nombre, descripción, foto (galería), rareza.
+- Al tocar un gato → detalle con info completa + botón eliminar.
+- Cat model con campos: id, name, description, photoPath, rarity.
+- Raridades: Common, Uncommon, Rare, Epic, Legendary.
+
+## Próximamente
+
+- SQLite local con sqflite
+- Cámara para fotos
+- Categorías y tags
+- Editar gatos
+
+## Makefile
+
+```bash
+make get        # flutter pub get
+make build      # flutter build apk
+make run        # flutter run
+make clean      # flutter clean + rm -f combined.txt
+make apkg       # flutter build apk --release
+make commit     # git add -A + git commit
+make push       # git push
+make github     # commit + push
+make combine    # concatena todo el código en combined.txt
+```
+
+## Cambios Realizados
+
+### 2026-06-28 — Add Cat form + Cat detail screen (16:43hs)
+
+| Archivo | Cambio | Razón |
+|---------|--------|-------|
+| `pubspec.yaml` | +image_picker | Seleccionar fotos de galería |
+| `lib/models/cat.dart` | +description, +rarity | Nuevos campos del formulario |
+| `lib/screens/home_screen.dart` | Lista real con navegación a detalle | Mostrar gatos + ir a detalle |
+| `lib/screens/add_cat_screen.dart` | **Creado**: formulario completo | Capturar nombre, desc, foto, rareza |
+| `lib/screens/cat_detail_screen.dart` | **Creado**: detalle + eliminar | Ver info y borrar gato |
+| `lib/widgets/rarity_dropdown.dart` | **Creado**: dropdown reutilizable | DRY: selector de rareza |
+
+### 2026-06-28 — Migración Rust → Flutter
+
+| Archivo | Cambio | Razón |
+|---------|--------|-------|
+| Todo el proyecto | Migración de Rust/egui a Flutter/Dart | Nueva app Android de colección de gatos |
+| `.gitignore` | Ignora .dart_tool/, build/, .flutter-plugins | Flutter project standard |
+| `Makefile` | Comandos flutter en vez de cargo | Build system para Flutter |
+| `doc.md` | Documentación actualizada | Refleja nuevo proyecto |
+| `prompt` | Contexto actualizado | Refleja nuevo proyecto |
+| `pubspec.yaml` | Dependencias Flutter + flutter_lints | Proyecto Flutter standard |
+| `lib/main.dart` | Entry point con tema Material 3 naranja | Punto de entrada de la app |
+| `lib/models/cat.dart` | Modelo Cat con campos básicos | Modelo de datos |
+| `lib/screens/home_screen.dart` | Home screen con lista + FAB | UI principal |
+| `analysis_options.yaml` | Lints prefer_const, avoid_print | Calidad de código |

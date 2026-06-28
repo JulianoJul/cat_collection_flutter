@@ -1,0 +1,30 @@
+# Contexto: Proyecto Flutter (Android)
+
+App de colección de gatos para Android con Flutter y Material 3.
+
+## Estructura
+
+```
+lib/
+├── main.dart              # Entry point, theme
+├── models/
+│   └── cat.dart           # Modelo Cat (id, name, breed, age, photoPath)
+├── screens/
+│   └── home_screen.dart   # Home: lista + FAB para añadir
+└── widgets/               # (futuro)
+```
+
+## Estado Actual
+
+- Pantalla principal con lista de gatos y FAB para añadir.
+- Cat model con campos básicos (id, name, breed, age, photoPath).
+- Empty state cuando no hay gatos.
+- Diálogo placeholder al presionar FAB.
+
+## Próximamente
+
+- Formulario de captura de gatos
+- SQLite local con sqflite
+- Cámara / galería para fotos
+- Editar / eliminar gatos
+- Categorías y tags
