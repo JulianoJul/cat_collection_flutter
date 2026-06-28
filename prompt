@@ -1,59 +1,201 @@
-# Contexto: Proyecto Flutter (Android)
+# Contexto: Proyecto Flutter (Dart)
 
-App de colección de gatos para Android con Flutter 3.44 y Material 3.
-Tema naranja. Compila a API 35 (Android 15).
+App Android de colección de gatos con Flutter 3.44 y Material 3.
+~600 líneas en 6 archivos Dart. Tema naranja, target API 35 (Android 15).
 
-## Estructura
+---
+
+## ⚠️ RESTRICCIONES DE ENTORNO
+
+**No intentes compilar ni instalar Flutter toolchain.** Entorno con solo 504MB de rootfs.
+
+**IMPORTANTE - LECTURA DE ARCHIVOS:**
+- ✅ **LEE ÚNICAMENTE:** `combined.txt` (pubspec.yaml + analysis_options.yaml + todos los .dart + test)
+- ❌ **NO LEAS:** Los archivos `.dart` individuales en lib/, screens/, widgets/, etc.
+- Todo el código fuente está consolidado en `combined.txt`. Leer archivos individuales es redundante y consume tokens innecesariamente.
+
+---
+
+## Rol
+
+Auditor de código estático. Buscas violaciones a las reglas del proyecto en el código Dart contenido en `combined.txt`.
+
+---
+
+## REGLAS DEL PROYECTO (priorizadas)
+
+### 1. Zero hardcodeo
+No debe haber strings/valores literales que dependan del modelo de datos (nombres de campo, rarezas, etc.) que no sean configurables o estén definidos como constantes/enums.
+
+### 2. DRY + Reutilización
+Toda lógica debe tener representación única. No copiar-pegar bloques. Si un patrón aparece en más de un lugar, extraer a widget o función reutilizable. La métrica es cero redundancia y SRP por función.
+
+### 3. Flutter/Dart correcto
+- Usar `const` siempre que sea posible
+- Evitar `BuildContext` across async gaps
+- No usar `WidgetsBinding.instance` sin `addPostFrameCallback`
+- Preferir `ListView.builder` sobre `Column` + `List.generate`
+- Dispose controllers en `State.dispose()`
+
+### 4. Manejo de errores
+- Usar `Navigator.push<Result>` con null-check en lugar de `then()`
+- Validar formularios con `FormKey`
+- No usar `!` salvo en tests o cuando sea estrictamente seguro
+
+---
+
+## ESTRUCTURA DEL PROYECTO
 
 ```
 lib/
-├── main.dart                      # Entry point, theme
+├── main.dart                      # Entry point, theme Material 3 naranja
 ├── models/
-│   └── cat.dart                   # Cat + enum Rarity
+│   └── cat.dart                   # Cat + enum Rarity con extension label
 ├── screens/
 │   ├── home_screen.dart           # Lista + FAB + empty state
-│   ├── add_cat_screen.dart        # Form: nombre, desc, foto, rareza
-│   └── cat_detail_screen.dart     # Detalle + botón eliminar
+│   ├── add_cat_screen.dart        # Form: nombre, desc, foto (image_picker), rareza
+│   └── cat_detail_screen.dart     # Detalle + botón eliminar con confirmación
 └── widgets/
-    └── rarity_dropdown.dart       # Dropdown reutilizable
+    └── rarity_dropdown.dart       # Dropdown reutilizable Rarity → label
 ```
 
-## Estado Actual
+## DEPENDENCIAS (pubspec.yaml)
 
-- Home: lista de gatos con foto, nombre, rareza. Empty state cuando no hay.
-- FAB (+) navega a AddCatScreen.
-- AddCatScreen: formulario con nombre, descripción, foto desde galería (image_picker), y rareza (Common → Legendary).
-- Al tocar un gato → CatDetailScreen con info completa y botón eliminar (con confirmación).
-- Cat model: id, name, description, photoPath, rarity.
-- Raridades: Common, Uncommon, Rare, Epic, Legendary.
+| Paquete | Versión | Propósito |
+|---------|---------|-----------|
+| `flutter` | SDK | Framework UI |
+| `flutter_lints` | ^6.0.0 | Lints oficiales |
+| `image_picker` | ^1.1.2 | Seleccionar fotos de galería |
 
-## Dependencias
+## MODELO DE DATOS
 
-- flutter_lints: ^6.0.0
-- image_picker: ^1.1.2
+```dart
+enum Rarity { common, uncommon, rare, epic, legendary }
+// Rarity.label → "Common", "Uncommon", "Rare", "Epic", "Legendary"
 
-## Makefile
-
-```bash
-make get        # flutter pub get
-make build      # flutter build apk --release
-make run        # flutter run
-make analyze    # flutter analyze
-make test       # flutter test
-make combine    # genera combined.txt
-make commit     # git add -A + git commit
-make push       # git push
-make github     # commit + push
+class Cat {
+  final String id;
+  final String name;
+  final String description;
+  final String? photoPath;
+  final Rarity rarity;
+}
 ```
 
-## Build
+## ESTADO ACTUAL (features ya implementadas)
 
-compileSdk = 36 (requerido por plugins), targetSdk = 35 (Android 15).
-APK release en build/app/outputs/flutter-apk/app-release.apk.
+- Home screen: lista de gatos con foto, nombre, rareza. Empty state cuando no hay.
+- FAB (+) navega a `AddCatScreen`.
+- AddCatScreen: formulario con nombre (requerido), descripción, foto desde galería, rareza (dropdown).
+- Al tocar un gato → `CatDetailScreen` con foto, nombre, rarity chip, descripción, y botón eliminar con confirmación.
+- Eliminar desde detalle remueve el gato de la lista y vuelve al home.
+- compileSdk = 36 (requerido por plugins), targetSdk = 35.
+- Build release: `flutter build apk --release` → APK en `build/app/outputs/flutter-apk/app-release.apk`.
 
-## Próximamente
+---
 
-- SQLite local con sqflite
-- Cámara para fotos
-- Editar gatos
-- Categorías y tags
+## 📁 MODELOS CLAVE (dentro de combined.txt)
+
+Identifica estas secciones dentro de `combined.txt` por su contenido:
+
+| Módulo | Contenido clave |
+|--------|-----------------|
+| `lib/models/cat.dart` | `enum Rarity`, `RarityExtension`, `class Cat` |
+| `lib/screens/home_screen.dart` | `_HomeScreenState._cats`, `_addCat()`, `_openDetail()`, `ListView.builder` con `FileImage` |
+| `lib/screens/add_cat_screen.dart` | `_formKey`, `_pickImage()`, `_save()`, `RarityDropdown`, validación |
+| `lib/screens/cat_detail_screen.dart` | Scaffold con `IconButton(delete)`, confirmación, `Navigator.pop(context, cat.id)` |
+| `lib/widgets/rarity_dropdown.dart` | `DropdownButtonFormField` con `initialValue`, `Rarity.values.map` |
+| `lib/main.dart` | `MaterialApp`, `ThemeData(colorSchemeSeed: Colors.orange, useMaterial3: true)` |
+
+---
+
+## INSTRUCCIÓN ESPECÍFICA
+
+Realiza una auditoría completa del código Dart (**leyendo únicamente `combined.txt`**) buscando:
+
+### a) VIOLACIONES DE HARDCODEO
+Strings literales que deberían ser constantes, valores mágicos sin nombre, rarezas hardcodeadas en vez de usar el enum.
+
+### b) VIOLACIONES DE DRY/REUTILIZACIÓN
+Widgets duplicados, lógica repetida en screens, patrones que deberían extraerse a funciones o widgets reutilizables.
+
+### c) VIOLACIONES DE FLUTTER/DART
+- `BuildContext` usado después de `async` gap
+- Falta de `const` en widgets que podrían serlo
+- `dispose()` faltante en controllers
+- `ListView.builder` vs `Column` innecesario
+
+### d) ERRORES DE MANEJO
+- `!` forzados que puedan romper
+- Falta de null-check en `Navigator.push` result
+- Formularios sin validación
+
+---
+
+## FORMATO DE REPORTE
+
+Para cada hallazgo indica:
+```
+[SEVERIDAD] archivo:línea
+- Regla violada: [descripción breve]
+- Problema: [código o patrón específico]
+- Fix sugerido: [acción concreta]
+```
+
+**Severidad:** Alta | Media | Baja
+
+---
+
+## ENTREGABLE FINAL
+
+Al final del reporte, genera un archivo llamado `plan_modificaciones.md` con:
+
+```markdown
+# Plan de Modificaciones - Auditoría de Código
+
+Prioridad: Alta > Media > Baja
+Estado inicial: pendiente
+
+---
+
+## 🔴 PRIORIDAD ALTA
+[Hallazgos Alta]
+
+## 🟡 PRIORIDAD MEDIA
+[Hallazgos Media]
+
+## 🟢 PRIORIDAD BAJA
+[Hallazgos Baja]
+
+## ✅ SIN ACCIÓN REQUERIDA (Compliant)
+[Verificaciones aprobadas]
+```
+
+Cada entrada debe incluir:
+- **Archivo:** ruta relativa dentro del proyecto
+- **Línea:** número aproximado (basado en `combined.txt`)
+- **Descripción del problema:** claro y específico
+- **Fix sugerido:** acción concreta implementable
+- **Estado:** `pendiente`
+
+Este archivo servirá como guía para implementar los fixes uno por uno.
+
+---
+
+## REGLAS DEL PROCESO PARA OPENCODE
+
+1. `plan_modificaciones.md` es la guía — opencode lee este archivo e implementa los fixes uno por uno de mayor a menor prioridad
+2. Después de cada fix, ejecutar `make build` (o `flutter build apk --release`) para verificar que compila
+3. Al terminar todos los fixes, ejecutar `make build && make combine`
+4. Actualizar `doc.md` con historial de cambios (fecha, archivos, razón de cada fix)
+5. Subir a GitHub con `make github msg="mensaje"`
+
+---
+
+## FLUJO DE TRABAJO RECOMENDADO
+
+1. Lee `combined.txt` completo (usa búsqueda por nombres de archivo para navegar)
+2. Identifica violaciones a las 4 reglas
+3. Genera el reporte con hallazgos priorizados
+4. Crea `plan_modificaciones.md` con el formato especificado
+5. **No leas archivos .dart individuales** — todo está en `combined.txt`

@@ -21,4 +21,3 @@ Thumbs.db
 *.db
 *.sqlite
 dist/
-combined.txt
