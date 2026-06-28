@@ -10,7 +10,8 @@ build/
 .vscode/
 *.swp
 *.swo
-.DS_Store
+*.iml
+.metadata
 
 # OS
 .DS_Store
@@ -20,3 +21,4 @@ Thumbs.db
 *.db
 *.sqlite
 dist/
+combined.txt

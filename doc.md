@@ -9,16 +9,20 @@ Flutter 3.44.4 • Dart 3.12.2
 cat_collection_flutter/
 ├── pubspec.yaml
 ├── lib/
-│   ├── main.dart              # Entry point, theme
+│   ├── main.dart                      # Entry point, theme
 │   ├── models/
-│   │   └── cat.dart           # Modelo Cat
+│   │   └── cat.dart                   # Cat + enum Rarity
 │   ├── screens/
-│   │   └── home_screen.dart   # Pantalla principal + FAB
-│   └── widgets/               # Widgets reutilizables (futuro)
-├── android/                   # Platform Android
+│   │   ├── home_screen.dart           # Lista + FAB + empty state
+│   │   ├── add_cat_screen.dart        # Form: nombre, desc, foto, rareza
+│   │   └── cat_detail_screen.dart     # Detalle + botón eliminar
+│   └── widgets/
+│       └── rarity_dropdown.dart       # Dropdown reutilizable
+├── android/                   # Platform Android (API 35 target)
 ├── ios/                       # Platform iOS
 ├── test/
 │   └── widget_test.dart
+├── combined.txt               # Código consolidado
 └── ...
 ```
 
@@ -46,12 +50,23 @@ cat_collection_flutter/
 - Categorías y tags
 - Editar gatos
 
+## GitHub
+
+**https://github.com/JulianoJul/cat_collection_flutter**
+
+## Build
+
+compileSdk = 36 (requerido por plugins), targetSdk = 35 (Android 15).
+APK release → `build/app/outputs/flutter-apk/app-release.apk`.
+
 ## Makefile
 
 ```bash
 make get        # flutter pub get
-make build      # flutter build apk
+make build      # flutter build apk --release
 make run        # flutter run
+make analyze    # flutter analyze
+make test       # flutter test
 make clean      # flutter clean + rm -f combined.txt
 make apkg       # flutter build apk --release
 make commit     # git add -A + git commit

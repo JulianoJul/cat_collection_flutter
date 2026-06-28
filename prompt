@@ -1,30 +1,59 @@
 # Contexto: Proyecto Flutter (Android)
 
-App de colección de gatos para Android con Flutter y Material 3.
+App de colección de gatos para Android con Flutter 3.44 y Material 3.
+Tema naranja. Compila a API 35 (Android 15).
 
 ## Estructura
 
 ```
 lib/
-├── main.dart              # Entry point, theme
+├── main.dart                      # Entry point, theme
 ├── models/
-│   └── cat.dart           # Modelo Cat (id, name, breed, age, photoPath)
+│   └── cat.dart                   # Cat + enum Rarity
 ├── screens/
-│   └── home_screen.dart   # Home: lista + FAB para añadir
-└── widgets/               # (futuro)
+│   ├── home_screen.dart           # Lista + FAB + empty state
+│   ├── add_cat_screen.dart        # Form: nombre, desc, foto, rareza
+│   └── cat_detail_screen.dart     # Detalle + botón eliminar
+└── widgets/
+    └── rarity_dropdown.dart       # Dropdown reutilizable
 ```
 
 ## Estado Actual
 
-- Pantalla principal con lista de gatos y FAB para añadir.
-- Cat model con campos básicos (id, name, breed, age, photoPath).
-- Empty state cuando no hay gatos.
-- Diálogo placeholder al presionar FAB.
+- Home: lista de gatos con foto, nombre, rareza. Empty state cuando no hay.
+- FAB (+) navega a AddCatScreen.
+- AddCatScreen: formulario con nombre, descripción, foto desde galería (image_picker), y rareza (Common → Legendary).
+- Al tocar un gato → CatDetailScreen con info completa y botón eliminar (con confirmación).
+- Cat model: id, name, description, photoPath, rarity.
+- Raridades: Common, Uncommon, Rare, Epic, Legendary.
+
+## Dependencias
+
+- flutter_lints: ^6.0.0
+- image_picker: ^1.1.2
+
+## Makefile
+
+```bash
+make get        # flutter pub get
+make build      # flutter build apk --release
+make run        # flutter run
+make analyze    # flutter analyze
+make test       # flutter test
+make combine    # genera combined.txt
+make commit     # git add -A + git commit
+make push       # git push
+make github     # commit + push
+```
+
+## Build
+
+compileSdk = 36 (requerido por plugins), targetSdk = 35 (Android 15).
+APK release en build/app/outputs/flutter-apk/app-release.apk.
 
 ## Próximamente
 
-- Formulario de captura de gatos
 - SQLite local con sqflite
-- Cámara / galería para fotos
-- Editar / eliminar gatos
+- Cámara para fotos
+- Editar gatos
 - Categorías y tags
